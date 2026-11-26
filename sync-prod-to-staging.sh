@@ -254,7 +254,9 @@ else
     fi
 
     echo "Releasing ignored files in Git index..."
-    git update-index --no-assume-unchanged app/config/parameters.php .htaccess img/.htaccess 2>/dev/null
+    for f in app/config/parameters.php .htaccess img/.htaccess; do
+        git -C "$STAGING_DIR_PHYS" update-index --no-assume-unchanged "$f" 2>/dev/null || true
+    done
     
     echo "Resetting local modifications..."
     git reset --hard
@@ -556,7 +558,9 @@ EOT
 
     # C. Lock files in the local Git index so they are hidden from 'git status'
     echo "Hiding parameters.php and .htaccess modifications from Git status..."
-    git -C "$STAGING_DIR_PHYS" update-index --assume-unchanged app/config/parameters.php .htaccess img/.htaccess 2>/dev/null
+    for f in app/config/parameters.php .htaccess img/.htaccess; do
+        git -C "$STAGING_DIR_PHYS" update-index --assume-unchanged "$f" 2>/dev/null || true
+    done
 fi
 
 if [ "$HTACCESS_ONLY" = true ]; then
