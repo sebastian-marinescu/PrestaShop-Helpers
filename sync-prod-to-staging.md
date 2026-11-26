@@ -60,3 +60,11 @@ Run the script without flags to initiate the sync:
 ./sync-prod-to-staging.sh
 ```
 Once it finishes, open the Staging website in your browser to verify that it is loading correctly, showing Production content, and displaying images via the rewrite fallback.
+
+### Optional: Re-apply `.htaccess` & Image Fallback Rules Only (No DB/File Sync)
+If PrestaShop regenerates `.htaccess` on Staging (e.g. after a PrestaShop upgrade or Back-Office SEO/URL save) and product images disappear in the Front-Office, you can re-apply only the Staging `.htaccess` domain rewrite, Basic Auth, and Production image fallback rules without touching the database, Git branch, modules, or caches:
+```bash
+./sync-prod-to-staging.sh --htaccess-only
+# Preview without writing:
+./sync-prod-to-staging.sh --htaccess-only --dry-run
+```

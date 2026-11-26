@@ -33,10 +33,16 @@ fi
 
 # Parse arguments
 DRY_RUN=false
+HTACCESS_ONLY=false
 for arg in "$@"; do
-    if [ "$arg" == "--dry-run" ] || [ "$arg" == "-d" ]; then
-        DRY_RUN=true
-    fi
+    case "$arg" in
+        --dry-run|-d)
+            DRY_RUN=true
+            ;;
+        --htaccess-only|--images-only)
+            HTACCESS_ONLY=true
+            ;;
+    esac
 done
 
 # Resolve absolute physical paths (dereferencing symlinks)
@@ -44,12 +50,19 @@ PROD_DIR_PHYS=$(readlink -f "$PROD_DIR")
 STAGING_DIR_PHYS=$(readlink -f "$STAGING_DIR")
 PRESERVE_TEMP_DIR="$(dirname "${STAGING_DIR_PHYS}")/staging_sync_preserve"
 
-# Dry-run notification
+# Mode notifications
 if [ "$DRY_RUN" = true ]; then
     echo -e "${ORANGE}==================================================${NC}"
     echo -e "${ORANGE}             DRY-RUN MODE ENABLED                 ${NC}"
     echo -e "${ORANGE}       No changes will be written to disk/DB      ${NC}"
     echo -e "${ORANGE}==================================================${NC}"
+fi
+if [ "$HTACCESS_ONLY" = true ]; then
+    echo -e "${BLUE}==================================================${NC}"
+    echo -e "${BLUE}            HTACCESS-ONLY MODE ENABLED            ${NC}"
+    echo -e "${BLUE}   Only Staging .htaccess & image rules updated   ${NC}"
+    echo -e "${BLUE}   (DB, Git, modules & caches remain untouched)   ${NC}"
+    echo -e "${BLUE}==================================================${NC}"
 fi
 
 # 1. Validation Checks & Fail-Safes
@@ -95,6 +108,7 @@ done
 
 echo -e "${GREEN}[Ok] All paths and CLI tools validated.${NC}"
 
+if [ "$HTACCESS_ONLY" != true ]; then
 # Read database credentials
 STAGING_PARAMS="${STAGING_DIR_PHYS}/app/config/parameters.php"
 PROD_PARAMS="${PROD_DIR_PHYS}/app/config/parameters.php"
@@ -455,6 +469,7 @@ if [ "$SYNC_IMAGES" = true ]; then
 else
     echo -e "${ORANGE}Image directory sync skipped (SYNC_IMAGES=false). Fallback Apache Rewrite rules will handle images.${NC}"
 fi
+fi # end if [ "$HTACCESS_ONLY" != true ]
 
 # 8. Apache Rewrite Rules for Image Fallback & Domain Adaptations
 echo -e "\n${BLUE}=== Updating Apache Rules & Image Fallbacks in .htaccess... ===${NC}"
@@ -514,7 +529,7 @@ else
     fi
 
     # B. Update img/.htaccess to grant access and redirect missing images without 403 Forbidden errors
-    if [ -f "$IMG_HTACCESS_FILE" ]; then
+    if [ -d "${STAGING_DIR_PHYS}/img" ]; then
         # Create an updated img/.htaccess that allows access and handles missing files
         cat <<EOT > "$IMG_HTACCESS_FILE"
 # Staging Image Directory Fallback Start
@@ -541,7 +556,18 @@ EOT
 
     # C. Lock files in the local Git index so they are hidden from 'git status'
     echo "Hiding parameters.php and .htaccess modifications from Git status..."
-    git update-index --assume-unchanged app/config/parameters.php .htaccess img/.htaccess 2>/dev/null
+    git -C "$STAGING_DIR_PHYS" update-index --assume-unchanged app/config/parameters.php .htaccess img/.htaccess 2>/dev/null
+fi
+
+if [ "$HTACCESS_ONLY" = true ]; then
+    echo -e "\n${GREEN}==================================================${NC}"
+    if [ "$DRY_RUN" = true ]; then
+        echo -e "${GREEN}        DRY-RUN HTACCESS UPDATE COMPLETE          ${NC}"
+    else
+        echo -e "${GREEN}      STAGING .HTACCESS & IMAGE RULES APPLIED     ${NC}"
+    fi
+    echo -e "${GREEN}==================================================${NC}"
+    exit 0
 fi
 
 # 9. Cache Reset & OPcache reset
