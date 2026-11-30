@@ -73,7 +73,7 @@ flowchart LR
 ## 3. Einrichtung & `.env`
 
 ```bash
-cd /home/www/staging/helper     # bzw. production/helper
+cd /path/to/staging/helper               # bzw. production/helper
 cp .env.example .env                     # falls noch nicht vorhanden (wird auch vom Sync-Skript genutzt)
 chmod 600 .env
 chmod +x ps-upgrade.sh ps-backup.sh ps-restore.sh
@@ -83,9 +83,9 @@ chmod +x ps-upgrade.sh ps-backup.sh ps-restore.sh
 In der Regel genügt diese `.env`:
 
 ```bash
-PROD_DIR=/home/www/production
-STAGING_DIR=/home/www/staging
-BACKUP_DIR=/home/www/backups
+PROD_DIR=/path/to/production
+STAGING_DIR=/path/to/staging
+BACKUP_DIR=/path/to/backups
 SMOKE_HTTP_AUTH="user:passwort"          # Basic-Auth von Staging (für die Smoke-Tests)
 ```
 
@@ -191,7 +191,7 @@ Beispiel: 8.2.1 → 8.2.9.
 
 ```bash
 # --- STAGING -------------------------------------------------------------
-cd /home/www/staging/helper
+cd /path/to/staging/helper
 ./sync-prod-to-staging.sh                  # frische Kopie von Production
 ./ps-upgrade.sh check                      # Menü → Version wählen, alles prüfen
 ./ps-upgrade.sh backup                     # einmalig: Restore testen!
@@ -201,7 +201,7 @@ cd /home/www/staging/helper
 #   → Commit + Push des Branches upgrade/ps-8.2.9 (fragt das Skript)
 
 # --- PRODUCTION (gleiche Version, gleiches ZIP) --------------------------
-cd /home/www/production/helper
+cd /path/to/production/helper
 ./ps-upgrade.sh check --to=8.2.9
 ./ps-upgrade.sh upgrade --to=8.2.9 --production
 ```
@@ -214,30 +214,29 @@ cd /home/www/production/helper
 Bevor später das große Major-Upgrade auf PrestaShop 9.x ansteht, empfiehlt sich als **Phase 1** das direkte Patch-Upgrade von **8.2.1 auf 8.2.9** (aktuellstes 8.2-Sicherheitsrelease):
 
 - [ ] **1. `.env` auf dem Server ergänzen (`staging/helper/.env` & `production/helper/.env`):**
-  - `PROD_DIR=/home/www/production`
-  - `STAGING_DIR=/home/www/staging`
-  - `BACKUP_DIR=/home/www/backups`
+  - `PROD_DIR=/path/to/production`
+  - `STAGING_DIR=/path/to/staging`
+  - `BACKUP_DIR=/path/to/backups`
   - `SMOKE_HTTP_AUTH="user:pass"` (Basic-Auth von Staging für die automatischen Smoke-Tests)
-  - Optional: `UPGRADE_PRESERVE_FILES=".htaccess robots.txt img/.htaccess localization/CLDR/core/common/main/de.xml localization/CLDR/core/common/main/de_CH.xml"` (falls die Schweizer CLDR-Zahlenformatierung in den XML-Dateien beim Upgrade automatisch erhalten bleiben soll)
-- [ ] **2. ThemeForest-ZIP auf dem Server ablegen (optional schon für Phase 1, Pflicht für Phase 2):**
-  - `themeforest-…-warehouse-….zip` unverändert nach `<BACKUP_DIR>/ps-upgrade/themes/` legen und `./ps-upgrade.sh theme-index` ausführen.
+  - Optional: `UPGRADE_PRESERVE_FILES=".htaccess robots.txt img/.htaccess localization/CLDR/core/common/main/de.xml localization/CLDR/core/common/main/de_CH.xml"` (falls angepasste CLDR-Zahlenformatierungen in den XML-Dateien beim Upgrade automatisch erhalten bleiben sollen)
+- [ ] **2. Theme-ZIP auf dem Server ablegen (optional schon für Phase 1, Pflicht für Phase 2):**
+  - Theme-Archiv unverändert nach `<BACKUP_DIR>/ps-upgrade/themes/` legen und `./ps-upgrade.sh theme-index` ausführen.
 - [ ] **3. Umgebungserkennung prüfen (`./ps-upgrade.sh info` & `./ps-upgrade.sh versions`):**
   - Kontrollieren, dass automatisch das zur Web-PHP passende CLI-Binary (z.B. `php-legacy` oder `php8.2`) gewählt wird.
 - [ ] **4. Update Assistant (`autoupgrade`) aktualisieren:**
-  - Aktuell ist im Repo `v7.6.5` installiert, PrestaShop empfiehlt `v7.6.6`:
+  - Sicherstellen, dass die empfohlene Version installiert ist:
     ```bash
     ./ps-upgrade.sh autoupgrade-update
     ```
 - [ ] **5. Vorab-Check für 8.2.9 auf Staging ausführen (`./ps-upgrade.sh check --to=8.2.9`):**
-  - **Hinweis zur PHP-Warnung (⚠️):** PrestaShop 8.2.x deklariert offiziell `php_max_version = 8.1`. Da der Shop bereits unter PHP 8.2 läuft, stuft das Toolkit dies bewusst als nicht-blockierende Warnung (⚠️) ein (auch `update:check-requirements` meldet das nur als Hinweis).
+  - **Hinweis zur PHP-Warnung (⚠️):** PrestaShop 8.2.x deklariert offiziell `php_max_version = 8.1`. Läuft der Shop bereits unter PHP 8.2, stuft das Toolkit dies bewusst als nicht-blockierende Warnung (⚠️) ein (auch `update:check-requirements` meldet das nur als Hinweis).
   - **Hinweis zu geänderten Core-Dateien (⚠️ Core-Integrität):**
-    - `classes/Validate.php` und `admin_.../customer_threads/helpers/view/view.tpl`: Die damals manuell eingespielten Security-Fixes (`mode => strict`, XSS-Escaping, RLO/Event-Regex) sind in **8.2.9 bereits offiziell im Core enthalten** (plus `Validate::isCleanSVG()`). Sie können beim Upgrade gefahrlos durch die 8.2.9-Dateien ersetzt werden.
-    - `classes/PaymentModule.php` (eigene Anpassungen) und `src/.../ProductCombinationFilters.php` + `CombinationController.php` (Kombinationen-Limit 50): Vor dem Upgrade entweder in ein Override/Modul auslagern oder nach dem Upgrade gezielt prüfen, da 8.2.9 diese Core-Dateien aktualisiert (`PaymentModule.php` erhält in 8.2.9 u.a. `OrderCreationLock` & `CartRuleQuantityReserver`).
+    - Prüfen, welche Core-Dateien im Projekt manuell gepatcht wurden. Sicherheits-Hotfixes, die im Zielrelease bereits enthalten sind, können gefahrlos überschrieben werden; projektspezifische Anpassungen sollten vorab in Overrides/Module ausgelagert oder nach dem Upgrade gezielt nachgezogen werden.
 - [ ] **6. Einmaliger Backup- & Restore-Trockentest auf Staging:**
   - `./ps-upgrade.sh backup` → `./ps-upgrade.sh restore latest` ausführen, um den Ernstfall einmal komplett durchgespielt zu haben.
 - [ ] **7. Patch-Upgrade `8.2.1 → 8.2.9` auf Staging durchführen:**
   - `./ps-upgrade.sh upgrade --to=8.2.9`
-  - Anschließend im Browser testen (Warenkorb, Checkout, Zahlungsarten, eigene Konfiguratoren, Bestell-E-Mails, Back-Office) und PrestaShop-Cache im Back-Office leeren.
+  - Anschließend im Browser testen (Warenkorb, Checkout, Zahlungsarten, eigene Konfiguratoren/Module, Bestell-E-Mails, Back-Office) und PrestaShop-Cache im Back-Office leeren.
 - [ ] **8. Sicherheitsupdate `revsliderprestashop` einspielen:**
   - Im Warehouse-Gesamtpaket liegt `revsliderprestashop` in Version `6.2.22.6` (`security release`, installiert ist `6.2.22.5`) unter `Prestashop 8_x - theme 4.7.x/modules/revsliderprestashop.zip`.
 
@@ -311,7 +310,7 @@ Das Toolkit spielt den Theme-Commit per `git merge --ff-only` **nach** Backup un
 ### Ablage
 
 ```text
-<BACKUP_DIR>/                      z.B. /home/www/backups
+<BACKUP_DIR>/                      z.B. /path/to/backups
 ├── … (eigene Dateien bleiben unberührt)
 └── ps-upgrade/
     ├── ps-upgrade.log             Gesamtprotokoll (eine Zeile pro Lauf)
@@ -391,7 +390,7 @@ So läuft der Restore ab:
 
 | Problem | Lösung |
 |---|---|
-| **„Kein PHP-CLI-Binary mit Version X gefunden“** | `./ps-upgrade.sh info` zeigt alle gefundenen Binaries. Das passende in der `.env` als `PHP_BIN=/pfad/zu/php` eintragen. Je nach Hoster z.B. `php8.2`, `php8.3` oder `php-legacy`. |
+| **„Kein PHP-CLI-Binary mit Version X gefunden“** | `./ps-upgrade.sh info` zeigt alle gefundenen Binaries. Das passende in der `.env` als `PHP_BIN=/pfad/zu/php` eintragen (z.B. `php8.2`, `php8.3` oder `php-legacy`). |
 | **Web-PHP-Check nicht erreichbar** | Prüfen, ob `https://<domain>/helper/env-check.php?token=<ENV_CHECK_TOKEN>` JSON liefert. Der Freigabeblock in `helper/.htaccess` muss vorhanden sein. Notfalls `WEB_PHP_VERSION=8.2` setzen. |
 | **„PHP offiziell nur bis 8.1“ bei einem 8.2.x-Ziel** | PrestaShop 8.2.x ist offiziell nur bis PHP 8.1 freigegeben. Läuft der Shop heute schon mit 8.2, ist das keine Verschlechterung, das Toolkit meldet deshalb nur ⚠️. Der Update Assistant meldet das ebenfalls, blockiert die CLI aber nicht. |
 | **Ich komme im Wartungsmodus nicht in den Shop** | Wahrscheinlich nutzt SSH IPv4 und der Browser IPv6 (oder umgekehrt). Die Browser-IP (z.B. von `https://ifconfig.co`) in `MAINTENANCE_IPS` eintragen oder bei der Rückfrage eingeben. |
