@@ -246,13 +246,9 @@ cd /path/to/production/helper
 | `lib/ps-reports.sh` | Pre-flight blockers/warnings, theme-package indexing, child-theme 3-way merge & diff reports, and module audits |
 | `lib/ps-tools.php` | CLI-only PHP helper for JSON/XML/YAML parsing, nested ZIP inspection, core checksum verification, and token-based PHP override analysis |
 
-### Legacy & Deprecated Helpers
+### Archived Legacy Scripts
 
-| Script | Status | Notes |
-|---|---|---|
-| `get-sql-migrations.sh`, `run-sql-migrations.sh` | **Deprecated** | Legacy SQL-only migration helpers. **Do not use** for PrestaShop upgrades — they skip essential PHP upgrade callbacks; use [`ps-upgrade.sh`](ps-upgrade.md) instead. |
-| `backup.sh`, `backup-db.sh`, `backup-database.php` | Legacy | Earlier standalone backup scripts superseded by `ps-upgrade.sh backup` / `ps-backup.sh`. |
-| `img-from-thumb.sh`, `test-mailer-2023.php` | Legacy | Miscellaneous standalone utility scripts for thumbnail recovery and mail testing. |
+Older standalone scripts from earlier PrestaShop workflows (`backup.sh`, `backup-db.sh`, `backup-database.php`, `common.sh`, `get-sql-migrations.sh`, `run-sql-migrations.sh`, `img-from-thumb.sh`, `missing-images.txt`, and `test-mailer-2023.php`) have been moved to [`archive/`](archive/README.md) for historical reference. They are not required by the active toolkit and should not be used for upgrades — see [`archive/README.md`](archive/README.md) for details.
 
 ---
 
@@ -263,7 +259,7 @@ cd /path/to/production/helper
 - **PHP & Update Assistant:** A PHP CLI binary matching the web server's `major.minor` version (with `zip`, `tokenizer`, `json`, and standard PrestaShop extensions) and `modules/autoupgrade` installed (updatable via `./ps-upgrade.sh autoupgrade-update`).
 - **Web Hardening:**
   - `helper/.htaccess` disables directory indexes (`Options -Indexes`) and blocks HTTP access to `.env`, `.sh`, and `.sql` files while allowing `env-check.php` and `reset_opcache.php` through Basic Auth.
-  - `helper/lib/.htaccess` denies all direct HTTP requests (`lib/` and `ps-tools.php` are CLI-only).
+  - `helper/lib/.htaccess` and `helper/archive/.htaccess` deny all direct HTTP requests (`lib/` and `ps-tools.php` are CLI-only, and archived scripts are not web-accessible).
   - `env-check.php` requires a 16+ character `ENV_CHECK_TOKEN` (verified via `hash_equals()`) and sends `X-Robots-Tag: noindex, nofollow`.
   - Database credentials are never written to logs (passed via a temporary `chmod 600` defaults file), and all backups, release archives, logs, and reports are stored outside the web root in `<BACKUP_DIR>/ps-upgrade/`.
 
@@ -298,7 +294,7 @@ Yes. `ps-upgrade.sh` supports both patch/minor upgrades (`8.2.x → 8.2.y`) and 
 <details>
 <summary><strong>Why are <code>get-sql-migrations.sh</code> and <code>run-sql-migrations.sh</code> deprecated?</strong></summary>
 
-PrestaShop upgrades include PHP migration callbacks in addition to raw SQL files. Running SQL migrations alone leaves database state inconsistent. Always use `ps-upgrade.sh`, which runs the official `autoupgrade` CLI upgrade pipeline.
+PrestaShop upgrades include PHP migration callbacks in addition to raw SQL files. Running SQL migrations alone leaves database state inconsistent. Both scripts have been moved to [`archive/`](archive/README.md) — always use `ps-upgrade.sh`, which runs the official `autoupgrade` CLI upgrade pipeline.
 </details>
 
 ---
