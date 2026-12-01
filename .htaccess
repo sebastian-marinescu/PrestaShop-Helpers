@@ -15,7 +15,7 @@
 # Sync Script Auth Bypass Start
 Options -Indexes
 
-# Allow reset_opcache.php to be called without Basic Auth (used by sync script)
+# Allow reset_opcache.php to be called without Basic Auth (protected by ENV_CHECK_TOKEN, used by sync/upgrade scripts)
 <Files "reset_opcache.php">
     <IfModule mod_authz_core.c>
         Require all granted
@@ -27,8 +27,8 @@ Options -Indexes
     </IfModule>
 </Files>
 
-# Deny access to sensitive files (.env, backups, shell scripts)
-<FilesMatch "\.(env|sh|sql)$">
+# Deny access to sensitive files (.env, backups, shell scripts, logs)
+<FilesMatch "\.(env|sh|sql|gz|log|dbconf|bak)$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>

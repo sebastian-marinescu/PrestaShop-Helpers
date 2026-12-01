@@ -54,7 +54,7 @@ Check these items before and during your Staging test run:
 11. **Regenerating PrestaShop 9 `.htaccess` Rules:**
     - If `.htaccess` is preserved by `UPGRADE_PRESERVE_FILES`, save once under **Shop Parameters → Traffic & SEO** after the upgrade so PrestaShop regenerates the `# ~~start~~ ... # ~~end~~` block with PS 9 additions (`Options -Indexes`, `HTTP_AUTHORIZATION` for the new Admin API). Custom rules outside those markers remain intact.
 12. **OPcache / Symfony Cache Race Condition After Module Upgrades:**
-    - If a module upgrade triggers `Failed opening required '.../var/cache/prod/admin/Container...'`, clear `var/cache/prod/*` and reset PHP-FPM OPcache (e.g. via `helper/reset_opcache.php`).
+    - If a module upgrade triggers `Failed opening required '.../var/cache/prod/admin/Container...'`, clear `var/cache/prod/*` and reset PHP-FPM OPcache (e.g. via `helper/reset_opcache.php?token=<ENV_CHECK_TOKEN>`).
 13. **Back Office URLs:**
     - Legacy PS 8 bookmarks pointing to `/sell/catalog/products-v2/...` return 404 in PS 9, where the route is `/sell/catalog/products/...`.
 
@@ -153,7 +153,7 @@ cd /path/to/production/helper
 3. **Regenerate `.htaccess` & Clear Caches:**
    - Back Office → *Shop Parameters → Traffic & SEO* → **Save**
    - Back Office → *Advanced Parameters → Performance* → **Clear cache** (ensure Debug Mode is **OFF**)
-   - Trigger OPcache reset if needed (`helper/reset_opcache.php`)
+   - Trigger OPcache reset if needed (`helper/reset_opcache.php?token=<ENV_CHECK_TOKEN>`)
 4. **Verify Smoke Tests** (Storefront, category, product, cart, checkout, Back Office, PHP & Symfony logs).
 5. **Disable Maintenance Mode** once all checks are green, and monitor logs for the next 15–30 minutes.
 

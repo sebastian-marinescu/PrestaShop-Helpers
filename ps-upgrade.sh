@@ -7,7 +7,7 @@
 # official Update Assistant (autoupgrade) as upgrade engine.
 #
 # Usage: ./ps-upgrade.sh <command> [options]    (./ps-upgrade.sh help)
-# Docs:  ps-upgrade.md
+# Docs:  docs/ps-upgrade.md
 # Author: Sebastian G. Marinescu
 # ------------------------------------------------------------------------------
 
@@ -71,8 +71,9 @@ ${BOLD}Optionen:${NC}
   --set=<name>            Backup-Set für restore
   --refresh               Release-API-Cache ignorieren
   --verbose, -v           Ausführliche Ausgabe
+  --version, -V           Version anzeigen
 
-Doku: ${PSU_DIR}/ps-upgrade.md
+Doku: ${PSU_DIR}/docs/ps-upgrade.md
 EOF
 }
 
@@ -99,6 +100,7 @@ parse_args() {
             --set=*) OPT_SET="${a#*=}" ;;
             --refresh) OPT_REFRESH=1 ;;
             --verbose|-v) OPT_VERBOSE=1 ;;
+            --version|-V) PSU_COMMAND="version" ;;
             --help|-h) PSU_COMMAND="help" ;;
             -*) printf 'Unbekannte Option: %s\n' "$a" >&2; exit 2 ;;
             *) if [ -z "$PSU_COMMAND" ]; then PSU_COMMAND="$a"; else PSU_POSITIONAL+=("$a"); fi ;;
@@ -653,6 +655,7 @@ cmd_upgrade() {
 main() {
     parse_args "$@"
     if [ "$PSU_COMMAND" = "help" ]; then usage; exit 0; fi
+    if [ "$PSU_COMMAND" = "version" ]; then printf 'PrestaShop Upgrade Toolkit v%s\n' "$PSU_VERSION"; exit 0; fi
     set -o pipefail
     load_env
     trap on_exit EXIT

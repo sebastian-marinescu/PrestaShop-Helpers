@@ -1,0 +1,40 @@
+name: Lint
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+
+jobs:
+  shellcheck:
+    name: Bash syntax & ShellCheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Bash syntax
+        run: |
+          for f in ps-upgrade.sh ps-backup.sh ps-restore.sh sync-prod-to-staging.sh lib/*.sh; do
+            bash -n "$f"
+          done
+
+      - name: Run ShellCheck
+        run: shellcheck -S warning ps-upgrade.sh ps-backup.sh ps-restore.sh sync-prod-to-staging.sh lib/*.sh
+
+  php-lint:
+    name: PHP syntax check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+
+      - name: Lint PHP files
+        run: |
+          for f in env-check.php reset_opcache.php lib/ps-tools.php; do
+            php -l "$f"
+          done

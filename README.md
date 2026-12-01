@@ -3,6 +3,7 @@
 [![PrestaShop](https://img.shields.io/badge/PrestaShop-8.x%20%7C%209.x-DF0067?logo=prestashop&logoColor=white)](https://www.prestashop-project.org/)
 [![Shell](https://img.shields.io/badge/Shell-Bash%20%2B%20PHP%20CLI-4EAA25?logo=gnu-bash&logoColor=white)](#requirements-compatibility--security)
 [![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20FreeBSD-0078D6)](#requirements-compatibility--security)
+[![Lint](https://github.com/sebastian-marinescu/PrestaShop-Helpers/actions/workflows/lint.yml/badge.svg)](https://github.com/sebastian-marinescu/PrestaShop-Helpers/actions/workflows/lint.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 A production-tested **PrestaShop CLI upgrade, backup/restore, and staging synchronization toolkit** built with portable Bash and PHP CLI helpers.
@@ -159,7 +160,7 @@ cd /path/to/production/helper
 ```
 
 > [!TIP]
-> Follow the step-by-step **[PrestaShop 8 → 9 Upgrade Runbook](ps-9-upgrade-runbook.md)** before attempting a major version upgrade.
+> Follow the step-by-step **[PrestaShop 8 → 9 Upgrade Runbook](docs/ps-9-upgrade-runbook.md)** before attempting a major version upgrade.
 
 ---
 
@@ -203,6 +204,7 @@ cd /path/to/production/helper
 | `--skip-backup` | Skip pre-upgrade backup (allowed on **Staging only**) |
 | `--theme-old=<zip\|git-ref>` / `--theme-new=<zip>` | Override comparison bases for the `report` child-theme diff |
 | `--refresh` / `--verbose`, `-v` | Bypass the 60-minute release API cache / print unchanged overrides and full lists |
+| `--version`, `-V` | Print the toolkit version (`PSU_VERSION`) and exit |
 
 ### `sync-prod-to-staging.sh` Commands
 
@@ -220,20 +222,21 @@ cd /path/to/production/helper
 
 | File | Purpose | Docs |
 |---|---|---|
-| `ps-upgrade.sh` | Main PrestaShop CLI Upgrade Toolkit: audits, reports, backups, maintenance, upgrades, smoke tests, and Git sync | [ps-upgrade.md](ps-upgrade.md) |
-| `ps-backup.sh` / `ps-restore.sh` | Convenience wrappers for `ps-upgrade.sh backup` and `ps-upgrade.sh restore` | [ps-upgrade.md](ps-upgrade.md#7-backup--restore) |
-| `sync-prod-to-staging.sh` | Synchronizes Staging from Production (Git alignment, optimized DB sync, WIP preservation, `vendor/`, `.htaccess` image fallback) | [sync-prod-to-staging.md](sync-prod-to-staging.md) |
-| `env-check.php` | Token-protected endpoint queried by `ps-upgrade.sh` to detect web server PHP version, extensions, and server IP | [ps-upgrade.md](ps-upgrade.md#3-einrichtung--env) |
-| `reset_opcache.php` | Resets PHP-FPM / web server OPcache via HTTP after upgrades or Staging syncs | – |
+| `ps-upgrade.sh` | Main PrestaShop CLI Upgrade Toolkit: audits, reports, backups, maintenance, upgrades, smoke tests, and Git sync | [docs/ps-upgrade.md](docs/ps-upgrade.md) |
+| `ps-backup.sh` / `ps-restore.sh` | Convenience wrappers for `ps-upgrade.sh backup` and `ps-upgrade.sh restore` | [docs/ps-upgrade.md](docs/ps-upgrade.md#7-backup--restore) |
+| `sync-prod-to-staging.sh` | Synchronizes Staging from Production (Git alignment, optimized DB sync, WIP preservation, `vendor/`, `.htaccess` image fallback) | [docs/sync-prod-to-staging.md](docs/sync-prod-to-staging.md) |
+| `env-check.php` | Token-protected endpoint queried by `ps-upgrade.sh` to detect web server PHP version, extensions, and server IP | [docs/ps-upgrade.md](docs/ps-upgrade.md#3-setup--env) |
+| `reset_opcache.php` | Token-protected endpoint to reset PHP-FPM / web server OPcache via HTTP after upgrades or Staging syncs | – |
 | `.env.example` | Documented configuration template for both `sync-prod-to-staging.sh` and `ps-upgrade.sh` | [.env.example](.env.example) |
 
 ### Documentation & Runbooks
 
 | Document | Language | Audience & Scope |
 |---|---|---|
-| [ps-9-upgrade-runbook.md](ps-9-upgrade-runbook.md) | English | **PrestaShop 8 → 9 Upgrade Runbook:** branch strategy, 13 common PS 9 breaking changes, CLI module diagnostic snippet, QA checklist, and rollout/rollback playbook |
-| [ps-upgrade.md](ps-upgrade.md) | German | **Complete `ps-upgrade.sh` Reference:** architecture, all `.env` variables, CLI commands, Patch/Major workflows, backup layout, report symbols, and troubleshooting |
-| [sync-prod-to-staging.md](sync-prod-to-staging.md) | English | **Staging Sync Guide:** feature breakdown, `.env` configuration, dry-run validation, and `--htaccess-only` recovery |
+| [docs/ps-9-upgrade-runbook.md](docs/ps-9-upgrade-runbook.md) | English | **PrestaShop 8 → 9 Upgrade Runbook:** branch strategy, 13 common PS 9 breaking changes, CLI module diagnostic snippet, QA checklist, and rollout/rollback playbook |
+| [docs/ps-upgrade.md](docs/ps-upgrade.md) | English | **Complete `ps-upgrade.sh` Reference:** architecture, all `.env` variables, CLI commands, Patch/Major workflows, backup layout, report symbols, and troubleshooting |
+| [docs/sync-prod-to-staging.md](docs/sync-prod-to-staging.md) | English | **Staging Sync Guide:** feature breakdown, `.env` configuration, dry-run validation, and `--htaccess-only` recovery |
+| [CHANGELOG.md](CHANGELOG.md) | English | Release history following Keep a Changelog & Semantic Versioning |
 
 ### Toolkit Internals (`lib/`)
 
@@ -258,9 +261,9 @@ Older standalone scripts from earlier PrestaShop workflows (`backup.sh`, `backup
 - **Shell & CLI Tools:** `bash`, `mysql` / `mysqldump` (or `mariadb` / `mariadb-dump`), `tar`, `gzip`, `rsync`, `curl`, `git`.
 - **PHP & Update Assistant:** A PHP CLI binary matching the web server's `major.minor` version (with `zip`, `tokenizer`, `json`, and standard PrestaShop extensions) and `modules/autoupgrade` installed (updatable via `./ps-upgrade.sh autoupgrade-update`).
 - **Web Hardening:**
-  - `helper/.htaccess` disables directory indexes (`Options -Indexes`) and blocks HTTP access to `.env`, `.sh`, and `.sql` files while allowing `env-check.php` and `reset_opcache.php` through Basic Auth.
-  - `helper/lib/.htaccess` and `helper/archive/.htaccess` deny all direct HTTP requests (`lib/` and `ps-tools.php` are CLI-only, and archived scripts are not web-accessible).
-  - `env-check.php` requires a 16+ character `ENV_CHECK_TOKEN` (verified via `hash_equals()`) and sends `X-Robots-Tag: noindex, nofollow`.
+  - `helper/.htaccess` disables directory indexes (`Options -Indexes`) and blocks HTTP access to `.env`, `.sh`, `.sql`, `.gz`, `.log`, `.dbconf`, and `.bak` files while allowing `env-check.php` and `reset_opcache.php` through Basic Auth.
+  - `helper/lib/.htaccess`, `helper/docs/.htaccess`, and `helper/archive/.htaccess` deny all direct HTTP requests (`lib/` and `ps-tools.php` are CLI-only, and documentation/archived scripts are not web-accessible).
+  - Both `env-check.php` and `reset_opcache.php` require a 16+ character `ENV_CHECK_TOKEN` (verified via `hash_equals()`) and send `X-Robots-Tag: noindex, nofollow`.
   - Database credentials are never written to logs (passed via a temporary `chmod 600` defaults file), and all backups, release archives, logs, and reports are stored outside the web root in `<BACKUP_DIR>/ps-upgrade/`.
 
 ---
@@ -288,7 +291,7 @@ Product and CMS images often account for 90%+ of a store's disk footprint while 
 <details>
 <summary><strong>Can I use this toolkit to upgrade from PrestaShop 8.2 to PrestaShop 9?</strong></summary>
 
-Yes. `ps-upgrade.sh` supports both patch/minor upgrades (`8.2.x → 8.2.y`) and major upgrades (`8.x → 9.x`), including nested parent-theme archive indexing, child-theme 3-way merge diffing, override signature checking, and `--git-pre-merge` for coordinating theme updates with the core upgrade. See [ps-9-upgrade-runbook.md](ps-9-upgrade-runbook.md) for the full PrestaShop 9 checklist.
+Yes. `ps-upgrade.sh` supports both patch/minor upgrades (`8.2.x → 8.2.y`) and major upgrades (`8.x → 9.x`), including nested parent-theme archive indexing, child-theme 3-way merge diffing, override signature checking, and `--git-pre-merge` for coordinating theme updates with the core upgrade. See [docs/ps-9-upgrade-runbook.md](docs/ps-9-upgrade-runbook.md) for the full PrestaShop 9 checklist.
 </details>
 
 <details>

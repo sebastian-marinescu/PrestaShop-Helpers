@@ -624,8 +624,12 @@ clear_caches() {
     [ "${#pids[@]}" -gt 0 ] && wait "${pids[@]}" 2>/dev/null
     mkdir -p "$PS_ROOT/var/cache/prod" "$PS_ROOT/var/cache/dev"
     if [ -f "$PS_ROOT/$PSU_REL/reset_opcache.php" ] && [ -n "${SHOP_URL:-}" ]; then
-        curl -sS -k -L --max-time 30 -o /dev/null "${SHOP_URL}/${PSU_REL}/reset_opcache.php" 2>/dev/null \
-            && detail "OPcache-Reset aufgerufen." || warn "OPcache-Reset nicht erreichbar."
+        ensure_env_check_token >/dev/null 2>&1 || true
+        if [ -n "${ENV_CHECK_TOKEN:-}" ] && curl -fsS -k -L --max-time 30 -o /dev/null "${SHOP_URL}/${PSU_REL}/reset_opcache.php?token=${ENV_CHECK_TOKEN}" 2>/dev/null; then
+            detail "OPcache-Reset aufgerufen."
+        else
+            warn "OPcache-Reset nicht erreichbar."
+        fi
     fi
     ok "Symfony-Cache geleert."
 }
