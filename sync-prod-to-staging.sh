@@ -29,6 +29,7 @@ if [ ! -f "$ENV_FILE" ]; then
     exit 1
 fi
 
+# shellcheck source=/dev/null
 . "$ENV_FILE"
 
 # Parse arguments
@@ -144,7 +145,7 @@ stagingDbName_lower=$(echo "$stagingDbName" | tr '[:upper:]' '[:lower:]')
 prodDbName_lower=$(echo "$prodDbName" | tr '[:upper:]' '[:lower:]')
 
 # Fail-Safe 4A: Target Staging database name must not equal Production database name
-if [ "$stagingDbName" == "$prodDbName" ]; then
+if [ "$stagingDbName_lower" = "$prodDbName_lower" ]; then
     echo -e "${RED}[CRITICAL ERROR] Target Staging database name matches Production database name ('$prodDbName')! Aborting to protect Production database.${NC}"
     echo -e "${ORANGE}[Hint] Your Staging app/config/parameters.php currently contains Production database credentials. Please restore Staging parameters.php before running sync.${NC}"
     exit 1
@@ -225,7 +226,7 @@ fi
 echo -e "\n${BLUE}=== Aligning Git Repository... ===${NC}"
 
 # Detect current active branch on Staging (fallback to master if detached or empty)
-cd "$STAGING_DIR_PHYS"
+cd "$STAGING_DIR_PHYS" || exit 1
 CURRENT_BRANCH=$(git branch --show-current 2>/dev/null)
 if [ -z "$CURRENT_BRANCH" ] || [ "$CURRENT_BRANCH" = "HEAD" ]; then
     CURRENT_BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null)
@@ -304,7 +305,7 @@ if [ -n "$MODULES_TO_PRESERVE" ]; then
                 dest_parent=$(dirname "${STAGING_DIR_PHYS}/${path}")
                 mkdir -p "$dest_parent"
                 # Remove if git pulled a placeholder or old version
-                rm -rf "${STAGING_DIR_PHYS}/${path}"
+                rm -rf "${STAGING_DIR_PHYS:?}/${path:?}"
                 cp -rp "${PRESERVE_TEMP_DIR}/${path}" "${STAGING_DIR_PHYS}/${path}"
             fi
         done
@@ -358,7 +359,10 @@ else
     # B. Cleanup old backups (keep at least the 3 newest backups, delete older than 7 days)
     echo "Cleaning up old database backups..."
     for prefix in backup_staging_before_sync_ backup_prod_before_sync_; do
-        backups=($(ls -t "${STAGING_BACKUP_DIR}"/${prefix}*.sql 2>/dev/null))
+        backups=()
+        while IFS= read -r backup_file; do
+            [ -n "$backup_file" ] && backups+=("$backup_file")
+        done < <(ls -t "${STAGING_BACKUP_DIR}/${prefix}"*.sql 2>/dev/null)
         if [ ${#backups[@]} -gt 3 ]; then
             for ((i=3; i<${#backups[@]}; i++)); do
                 file="${backups[$i]}"
